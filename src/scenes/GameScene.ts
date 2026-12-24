@@ -22,6 +22,7 @@ export class GameScene extends Phaser.Scene {
   constructor() { super(SCENES.GAME); }
 
   public create(): void {
+    this.cameras.main.setBackgroundColor(PALETTE.bgDeep);
     addAmbientBackdrop(this, PALETTE.accent, 14);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.gameState === 'PLAYING') burstFX(this, p.x, p.y, PALETTE.accent, 12); });
     this.gameState = 'PLAYING'; this.laneState = 0; this.cones = []; this.score = 0; this.spawnT = 0; this.speed = 280;
@@ -32,7 +33,15 @@ export class GameScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'Space' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); swap(); } else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause(); else if (e.code === 'KeyM') audioManager.toggleMute(); };
     window.addEventListener('keydown', onKey, { passive: false });
     this.events.once('shutdown', () => { this.input.off('pointerdown', swap); window.removeEventListener('keydown', onKey); });
-    audioManager.unlock(); platformAdapter.reportGameStart(); this.publish();
+    audioManager.unlock();     const pBtn = this.add.text(this.scale.width - 22, 22, '❚❚', {
+      fontFamily: GAME_CONSTANTS.FONT_FAMILY, fontSize: '18px', fontStyle: 'bold',
+      color: '#f8fafc', backgroundColor: '#00000066', padding: { x: 10, y: 6 },
+    }).setOrigin(1, 0).setResolution(getTextResolution()).setDepth(35).setInteractive({ useHandCursor: true });
+    pBtn.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      this.togglePause();
+    });
+    platformAdapter.reportGameStart(); this.publish();
   }
 
   private togglePause(): void { if (this.gameState !== 'PLAYING') return; this.gameState = 'PAUSED'; this.scene.pause(); this.scene.launch(SCENES.PAUSE); }
@@ -84,7 +93,7 @@ export class GameScene extends Phaser.Scene {
     this.cones = alive;
 
     const g = this.gfx; g.clear();
-    g.fillStyle(PALETTE.bgDeep, 1).fillRect(0, 0, width, height);
+    
     for (const rx of [leftRoadX, rightRoadX]) {
       g.fillStyle(PALETTE.panel, 1).fillRect(rx, 0, roadW, height);
       g.lineStyle(3, 0x334155, 0.9).lineBetween(rx, 0, rx, height).lineBetween(rx + roadW, 0, rx + roadW, height);
